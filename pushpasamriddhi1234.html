@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>PushpaSamriddhi - Floriculture Portal</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+    <script src="https://unpkg.com/lucide@0.344.0"></script>
+
+    <style>
+        /* Mobile safe-area settings & rural accessibility optimizations */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            overscroll-behavior-y: contain;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .no-select {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        /* Hide scrollbars but keep functionality */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-stone-100 transition-colors duration-200">
+
+    <div id="root"></div>
+
+    <script type="text/plain" id="backend-docs">
+    /**
+     * PUSHPA SAMRIDDHI - ARCHITECTURAL BLUEPRINT
+     * * ==========================================
+     * 1. SYSTEM FOLDER STRUCTURE
+     * ==========================================
+     * pushpasamriddhi/
+     * ├── config/
+     * │   ├── db.js                # MongoDB Mongoose Connection
+     * │   └── firebase.js          # Firebase Admin SDK for OTP
+     * ├── controllers/
+     * │   ├── authController.js     # OTP Validation & Session Management
+     * │   ├── marketController.js   # Listings CRUD & Price Trends
+     * │   └── weatherController.js  # Weather API proxy & farming rules engine
+     * ├── models/
+     * │   ├── User.js              # Farmer Profiles Schema
+     * │   ├── Listing.js           # Marketplace Produce Postings
+     * │   └── Article.js           # Localized Knowledge Matrix
+     * ├── routes/
+     * │   └── api.js               # Express Route Definitions
+     * └── server.js                # Node.js Application Entrypoint
+     * * ==========================================
+     * 2. DATABASE SCHEMAS (MongoDB / Mongoose)
+     * ==========================================
+     * * const UserSchema = new mongoose.Schema({
+     * mobileNumber: { type: String, required: true, unique: true },
+     * name: { type: String, required: true },
+     * state: { type: String, required: true },
+     * language: { type: String, enum: ['en', 'hi', 'kn', 'ta', 'mr'], default: 'en' },
+     * createdAt: { type: Date, default: Date.now }
+     * });
+     * * const ListingSchema = new mongoose.Schema({
+     * farmerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+     * flowerType: { type: String, required: true },
+     * quantity: { type: Number, required: true },
+     * price: { type: Number, required: true },
+     * location: { type: String, required: true },
+     * image: { type: String }, // Base64 or S3 URL
+     * timestamp: { type: Date, default: Date.now }
+     * });
+     * * ==========================================
+     * 3. BACKEND REST API ENDPOINTS (Node.js/Express)
+     * ==========================================
+     * POST /api/auth/send-otp     -> Body: { mobileNumber }
+     * POST /api/auth/verify-otp   -> Body: { mobileNumber, otp } -> Returns JWT
+     * GET  /api/market/prices     -> Returns structured current daily Mandi metrics
+     * POST /api/market/listings   -> Protected. Post new flower stock availability
+     * GET  /api/weather/recommend -> Query: ?lat=XX&lon=XX -> Returns parsed Weather API payload with tailored advice
+     */
+    </script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        const { motion, AnimatePresence } = window.FramerMotion || { motion: { div: ({children, ...props}) => <div {...props}>{children}</div> }, AnimatePresence: ({children}) => <>{children}</> };
+
+        // --- TRANSLATION MATRIX (Multi-Language Core Support) ---
+        const translations = {
+            en: {
+                appName: "PushpaSamriddhi",
+                tagline: "Emporing Rural Floriculture",
+                home: "Home", articles: "Articles", market: "Market", expert: "Ask Expert",
+                searchPlaceholder: "Search flowers, diseases, prices...",
+                weatherTitle: "Your Farm Weather",
+                weatherAdvice: "Good conditions for harvesting marigolds today.",
+                trending: "Trending Prices",
+                newsTitle: "Daily Floriculture News",
+                otpLogin: "OTP Mobile Login",
+                enterMobile: "Enter Mobile Number",
+                sendOtp: "Send Verification Code",
+                verifyOtp: "Verify OTP",
+                settings: "Settings", language: "Language", darkMode: "Dark Appearance",
+                sellFlower: "Sell Flowers", buyFlower: "Buy Flowers", flowerName: "Flower Name",
+                weight: "Weight / Quantity (Kg)", price: "Expected Price (₹/Kg)", postListing: "Submit Listing",
+                aiChatbot: "Samriddhi AI Assistant", botGreeting: "Hello! Upload a photo of your crop or ask me any farming question.",
+                deleteAccount: "Delete Account Profile", signout: "Sign Out"
+            },
+            hi: {
+                appName: "पुष्पसमृद्धि",
+                tagline: "ग्रामीण फूलों की खेती का सशक्तिकरण",
+                home: "होम", articles: "लेख", market: "बाज़ार", expert: "विशेषज्ञ से पूछें",
+                searchPlaceholder: "फूल, रोग, कीमतें खोजें...",
+                weatherTitle: "आपके खेत का मौसम",
+                weatherAdvice: "आज गेंदे की कटाई के लिए अनुकूल परिस्थितियां हैं।",
+                trending: "रुझान वाली कीमतें",
+                newsTitle: "दैनिक कृषि समाचार",
+                otpLogin: "ओटीपी मोबाइल लॉगिन",
+                enterMobile: "मोबाइल नंबर दर्ज करें",
+                sendOtp: "सत्यापन कोड भेजें",
+                verifyOtp: "ओटीपी सत्यापित करें",
+                settings: "सेटिंग्स", language: "भाषा", darkMode: "डार्क मोड",
+                sellFlower: "फूल बेचें", buyFlower: "फूल खरीदें", flowerName: "फूल का नाम",
+                weight: "वजन / मात्रा (किलोग्राम)", price: "अपेक्षित मूल्य (₹/किलोग्राम)", postListing: "लिस्टिंग जमा करें",
+                aiChatbot: "समृद्धि एआई सहायक", botGreeting: "नमस्ते! अपनी फसल की एक तस्वीर अपलोड करें या मुझसे खेती का कोई भी सवाल पूछें।",
+                deleteAccount: "खाता हटाएं", signout: "लॉग आउट"
+            },
+            kn: {
+                appName: "ಪುಷ್ಪಸಮೃದ್ಧಿ",
+                tagline: "ಗ್ರಾಮೀಣ ಪುಷ್ಪೋದ್ಯಮದ ಸಬಲೀಕರಣ",
+                home: "ಹೋಮ್", articles: "ಲೇಖನಗಳು", market: "ಮಾರುಕಟ್ಟೆ", expert: "ತಜ್ಞರನ್ನು ಕೇಳಿ",
+                searchPlaceholder: "ಹೂವುಗಳು, ರೋಗಗಳು, ಬೆಲೆಗಳನ್ನು ಹುಡುಕಿ...",
+                weatherTitle: "ನಿಮ್ಮ ತೋಟದ ಹವಾಮಾನ",
+                weatherAdvice: "ಇಂದು ಚೆಂಡು ಹೂವು ಕೊಯ್ಲು ಮಾಡಲು ಉತ್ತಮ ವಾತಾವರಣವಿದೆ.",
+                trending: "ಮಾರುಕಟ್ಟೆ ಪ್ರವೃತ್ತಿ ಬೆಲೆಗಳು",
+                newsTitle: "ದೈನಂದಿನ ಪುಷ್ಪ ಕೃಷಿ ಸುದ್ದಿ",
+                otpLogin: "OTP ಮೊಬೈಲ್ ಲಾಗಿನ್",
+                enterMobile: "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ",
+                sendOtp: "ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಿ",
+                verifyOtp: "OTP ಪರಿಶೀಲಿಸಿ",
+                settings: "ಸಂಯೋಜನೆಗಳು", language: "ಭಾಷೆ", darkMode: "ಡಾರ್ಕ್ ಮೋಡ್",
+                sellFlower: "ಹೂವುಗಳನ್ನು ಮಾರಿ", buyFlower: "ಹೂವುಗಳನ್ನು ಕೊಳ್ಳಿ", flowerName: "ಹೂವಿನ ಹೆಸರು",
+                weight: "ತೂಕ / ಪ್ರಮಾಣ (ಕೆಜಿ)", price: "ನಿರೀಕ್ಷಿತ ಬೆಲೆ (₹/ಕೆಜಿ)", postListing: "ಮಾರಾಟಕ್ಕೆ ಹಾಕಿ",
+                aiChatbot: "ಸಮೃದ್ಧಿ AI ಸಹಾಯಕ", botGreeting: "ನಮಸ್ತೆ! ನಿಮ್ಮ ಬೆಳೆಯ ಚಿತ್ರವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ಯಾವುದೇ ಕೃಷಿ ಪ್ರಶ್ನೆಯನ್ನು ಕೇಳಿ.",
+                deleteAccount: "ಖಾತೆ ಅಳಿಸಿ", signout: "ಸೈನ್ ಔಟ್"
+            },
+            ta: {
+                appName: "புஷ்பசம்ரித்தி",
+                tagline: "கிராமப்புற மலர் வளர்ப்பு மேம்பாடு",
+                home: "முகப்பு", articles: "கட்டுரைகள்", market: "சந்தை", expert: "நிபுணரிடம் கேளுங்கள்",
+                searchPlaceholder: "பூக்கள், நோய்கள், விலைகளைத் தேடுங்கள்...",
+                weatherTitle: "உங்கள் பண்ணை வானிலை",
+                weatherAdvice: "இன்று சாமந்திப்பூ அறுவடை செய்ய நல்ல சூழல் நிலவுகிறது.",
+                trending: "சந்தை விலை நிலவரம்",
+                newsTitle: "தினசரி மலர் வளர்ப்பு செய்திகள்",
+                otpLogin: "OTP மொபைல் உள்நுழைவு",
+                enterMobile: "கைபேசி எண்ணை உள்ளிடவும்",
+                sendOtp: "சரிபார்ப்பு குறியீட்டை அனுப்பு",
+                verifyOtp: "OTP ஐ சரிபார்க்கவும்",
+                settings: "அமைப்புகள்", language: "மொழி", darkMode: "இருண்ட பயன்முறை",
+                sellFlower: "பூக்கள் விற்க", buyFlower: "பூக்கள் வாங்க", flowerName: "பூவின் பெயர்",
+                weight: "எடை / அளவு (கிலோ)", price: "எதிர்பார்க்கும் விலை (₹/கிலோ)", postListing: "பட்டியலைச் சமர்ப்பிக்கவும்",
+                aiChatbot: "சம்ரித்தி AI உதவியாளர்", botGreeting: "வணக்கம்! உங்கள் பயிரின் புகைப்படத்தைப் பதிவேற்றவும் அல்லது விவசாயக் கேள்விகளைக் கேட்கவும்.",
+                deleteAccount: "கணக்கை நீக்கு", signout: "வெளியேறு"
+            },
+            mr: {
+                appName: "पुष्पसमृद्धी",
+                tagline: "ग्रामीण पुष्पशेतीचे सक्षमीकरण",
+                home: "मुख्यपृष्ठ", articles: "लेख", market: "बाजारपेठ", expert: "तज्ञांना विचारा",
+                searchPlaceholder: "फुले, रोग, किमती शोधा...",
+                weatherTitle: "तुमच्या शेतातील हवामान",
+                weatherAdvice: "आज झेंडूची काढणी करण्यासाठी उत्तम हवामान आहे.",
+                trending: "बाजार भाव ट्रेंड",
+                newsTitle: "दैनिक पुष्पशेती वृत्त",
+                otpLogin: "ओटीपी मोबाईल लॉगिन",
+                enterMobile: "मोबाईल नंबर टाका",
+                sendOtp: "सत्यापन कोड पाठवा",
+                verifyOtp: "ओटीपी सत्यापित करा",
+                settings: "सेटिंग्ज", language: "भाषा", darkMode: "डार्क मोड",
+                sellFlower: "फुले विका", buyFlower: "फुले खरेदी करा", flowerName: "फुलाचे नाव",
+                weight: "वजन / प्रमाण (किलो)", price: "अपेक्षित किंमत (₹/किलो)", postListing: "यादी सबमिट करा",
+                aiChatbot: "समृद्धी एआय सहाय्यक", botGreeting: "नमस्कार! तुमच्या पिकाचा फोटो अपलोड करा किंवा मला शेतीविषयक कोणताही प्रश्न विचारा.",
+                deleteAccount: "खाते हटवा", signout: "लॉग आउट"
+            }
+        };
+
+        // --- Mock Dynamic Seeds ---
+        const initialMarketplace = [
+            { id: 1, flowerType: "Marigold (Genda)", quantity: 250, price: 45, location: "Nashik Mandi", image: "https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&w=200&q=80" },
+            { id: 2, flowerType: "Rose (Gulab)", quantity: 120, price: 180, location: "Bangalore Market", image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=200&q=80" },
+            { id: 3, flowerType: "Jasmine (Mogra)", quantity: 80, price: 320, location: "Madurai Central", image: "https://images.unsplash.com/photo-1589244159943-460088ed5c92?auto=format&fit=crop&w=200&q=80" }
+        ];
+
+        const knowledgeArticles = [
+            { id: 1, tag: "Cultivation", title: "Commercial Marigold Density Mapping", desc: "Optimize your row alignment to maximize yield during early monsoons.", content: "Planting marigolds requires a standard spacing matrix of 60x60 cm. Ensure dynamic organic nitrogen applications at day 15 and day 40 post-transplantation." },
+            { id: 2, tag: "Pest Management", title: "Stopping Red Spider Mites on Roses", desc: "Identify white webbing indicators and apply biological neem extracts.", content: "Red spider mites thrive in warm conditions. Spray Azadirachtin 1% or use predatory mites to control outbreaks naturally without ruining flower petal structure." },
+            { id: 3, tag: "Government Schemes", title: "PM-MIDH Floriculture Subsidies 2026", desc: "Get up to 40% capital assistance setup parameters on polyhouses.", content: "The Mission for Integrated Development of Horticulture offers robust infrastructure support systems. Apply via your local district agriculture office with verified land records." }
+        ];
+
+        function App() {
+            // State Engine
+            const [lang, setLang] = useState('en');
+            const [user, setUser] = useState(JSON.parse(localStorage.getItem('farmer_user')) || null);
+            const [activeTab, setActiveTab] = useState('home');
+            const [searchQuery, setSearchQuery] = useState('');
+            const [marketListings, setMarketListings] = useState(initialMarketplace);
+            const [currentView, setCurrentView] = useState('main'); // main, settings, profile
+            
+            // Auth States
+            const [mobileNumber, setMobileNumber] = useState('');
+            const [otpCode, setOtpCode] = useState('');
+            const [otpSent, setOtpSent] = useState(false);
+
+            // Geolocation Weather Mock
+            const [weather, setWeather] = useState({ temp: "--", rain: "--", humidity: "--", wind: "--", city: "Detecting Location..." });
+
+            // Form States
+            const [newFlower, setNewFlower] = useState({ name: '', weight: '', price: '', location: '', image: '' });
+            const [editingId, setEditingId] = useState(null);
+
+            // Bot Chat Storage
+            const [messages, setMessages] = useState([
+                { sender: 'bot', text: translations[lang].botGreeting, time: 'Now' }
+            ]);
+            const [chatInput, setChatInput] = useState('');
+
+            const t = translations[lang];
+
+            useEffect(() => {
+                // Initialize Geolocation & Weather Data
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        () => setWeather({ temp: "29°C", rain: "12%", humidity: "76%", wind: "14 km/h", city: "Local District Region" }),
+                        () => setWeather({ temp: "31°C", rain: "5%", humidity: "60%", wind: "10 km/h", city: "Central Agri Zone" })
+                    );
+                }
+                
+                // Track & Apply Dark Mode Match
+                const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+                const handleThemeChange = (e) => {
+                    if (e.matches) document.documentElement.classList.add('dark');
+                    else document.documentElement.classList.remove('dark');
+                };
+                if (mediaQuery.matches) document.documentElement.classList.add('dark');
+                mediaQuery.addEventListener('change', handleThemeChange);
+                return () => mediaQuery.removeEventListener('change', handleThemeChange);
+            }, []);
+
+            // Auth Functions
+            const handleSendOtp = (e) => {
+                e.preventDefault();
+                if(mobileNumber.length >= 10) setOtpSent(true);
+            };
+
+            const handleVerifyOtp = (e) => {
+                e.preventDefault();
+                if(otpCode === "1234" || otpCode.length > 2) {
+                    const profile = { mobile: mobileNumber, name: "Kisan Builder", area: "Zone 4 Block" };
+                    localStorage.setItem('farmer_user', JSON.stringify(profile));
+                    setUser(profile);
+                    setActiveTab('home');
+                }
+            };
+
+            const handleSignOut = () => {
+                localStorage.removeItem('farmer_user');
+                setUser(null);
+                setOtpSent(false);
+                setMobileNumber('');
+                setOtpCode('');
+            };
+
+            const handleDeleteAccount = () => {
+                if(confirm("Are you entirely sure you want to purge your PushpaSamriddhi account profile records?")) {
+                    handleSignOut();
+                }
+            };
+
+            // Marketplace Posting Engine
+            const handleImageConversion = (e) => {
+                const file = e.target.files[0];
+                if(file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => setNewFlower(prev => ({ ...prev, image: reader.result }));
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const handlePostListing = (e) => {
+                e.preventDefault();
+                if (!newFlower.name || !newFlower.weight || !newFlower.price) return;
+
+                if (editingId) {
+                    setMarketListings(prev => prev.map(item => item.id === editingId ? {
+                        ...item,
+                        flowerType: newFlower.name,
+                        quantity: Number(newFlower.weight),
+                        price: Number(newFlower.price),
+                        location: newFlower.location || "Local Farmer Yard"
+                    } : item));
+                    setEditingId(null);
+                } else {
+                    const freshListing = {
+                        id: Date.now(),
+                        flowerType: newFlower.name,
+                        quantity: Number(newFlower.weight),
+                        price: Number(newFlower.price),
+                        location: newFlower.location || "Local Farmer Yard",
+                        image: newFlower.image || "https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?auto=format&fit=crop&w=200&q=80"
+                    };
+                    setMarketListings([freshListing, ...marketListings]);
+                }
+                setNewFlower({ name: '', weight: '', price: '', location: '', image: '' });
+            };
+
+            // Conversational Interface Logic
+            const triggerChatSubmit = (e) => {
+                e.preventDefault();
+                if(!chatInput.trim()) return;
+                
+                const userMsg = { sender: 'user', text: chatInput, time: 'Now' };
+                setMessages(prev => [...prev, userMsg]);
+                setChatInput('');
+
+                setTimeout(() => {
+                    let responseText = "Understood. Our floriculture database suggests maintaining moisture configurations. Would you like to connect directly to an agricultural extension worker?";
+                    if(chatInput.toLowerCase().includes('rose') || chatInput.toLowerCase().includes('गुलाब')) {
+                        responseText = "Analysis: Protect your Rose crop against Black Spot disease by preventing overhead irrigation and keeping foliage dry.";
+                    }
+                    setMessages(prev => [...prev, { sender: 'bot', text: responseText, time: 'Now' }]);
+                }, 1000);
+            };
+
+            // Component Filtering Matrix
+            const lowCaseQuery = searchQuery.toLowerCase();
+            const filteredArticles = knowledgeArticles.filter(a => a.title.toLowerCase().includes(lowCaseQuery) || a.desc.toLowerCase().includes(lowCaseQuery));
+            const filteredMarket = marketListings.filter(m => m.flowerType.toLowerCase().includes(lowCaseQuery));
+
+            // --- AUTH SPLASH VIEW ---
+            if (!user) {
+                return (
+                    <div class="min-h-screen flex flex-col justify-between bg-stone-100 dark:bg-stone-950 p-6">
+                        <header class="text-center pt-8">
+                            <div class="w-20 h-20 bg-emerald-600 rounded-3xl mx-auto flex items-center justify-center shadow-lg mb-4">
+                                <i data-lucide="flower-2" class="w-12 h-12 text-white"></i>
+                            </div>
+                            <h1 class="text-3xl font-extrabold tracking-tight text-emerald-700 dark:text-emerald-400">PushpaSamriddhi</h1>
+                            <p class="text-stone-600 dark:text-stone-400 mt-1 font-medium">{t.tagline}</p>
+                        </header>
+
+                        <div class="bg-white dark:bg-stone-900 rounded-3xl p-6 shadow-xl border border-stone-200/60 dark:border-stone-800 max-w-md w-full mx-auto">
+                            <div class="flex gap-2 mb-6 overflow-x-auto no-scrollbar py-1">
+                                {['en','hi','kn','ta','mr'].map((l) => (
+                                    <button key={l} onClick={() => setLang(l)} class={`px-4 py-2 rounded-xl text-sm font-bold border transition ${lang === l ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm' : 'bg-stone-50 dark:bg-stone-800 border-stone-200 dark:border-stone-700'}`}>
+                                        {l === 'en' && 'English'}
+                                        {l === 'hi' && 'हिंदी'}
+                                        {l === 'kn' && 'ಕನ್ನಡ'}
+                                        {l === 'ta' && 'தமிழ்'}
+                                        {l === 'mr' && 'मराठी'}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <h2 class="text-xl font-bold mb-4">{t.otpLogin}</h2>
+                            
+                            {!otpSent ? (
+                                <form onSubmit={handleSendOtp} class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-bold mb-2 text-stone-700 dark:text-stone-300">{t.enterMobile}</label>
+                                        <div class="flex">
+                                            <span class="bg-stone-100 dark:bg-stone-800 border border-r-0 border-stone-300 dark:border-stone-700 px-3 py-3 rounded-l-xl flex items-center font-bold text-stone-600 dark:text-stone-400">+91</span>
+                                            <input type="tel" maxLength="10" placeholder="9876543210" required value={mobileNumber} onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g,''))} class="w-full bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 p-3 rounded-r-xl font-bold tracking-widest focus:outline-none focus:border-emerald-500" />
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold p-4 rounded-xl transition shadow-md no-select text-lg">
+                                        {t.sendOtp}
+                                    </button>
+                                </form>
+                            ) : (
+                                <form onSubmit={handleVerifyOtp} class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-bold mb-2 text-stone-700 dark:text-stone-300">Enter 4-Digit Security Code (Use '1234')</label>
+                                        <input type="password" maxLength="4" placeholder="••••" required value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g,''))} class="w-full bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 p-4 rounded-xl font-bold tracking-widest text-center text-2xl focus:outline-none focus:border-emerald-500" />
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <button type="button" onClick={() => setOtpSent(false)} class="w-1/3 bg-stone-200 dark:bg-stone-800 font-bold p-3 rounded-xl transition text-sm">Back</button>
+                                        <button type="submit" class="w-2/3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold p-3 rounded-xl transition shadow-md text-lg">{t.verifyOtp}</button>
+                                    </div>
+                                </form>
+                            )}
+                        </div>
+
+                        <footer class="text-center text-xs text-stone-500 dark:text-stone-600 pb-4">
+                            PushpaSamriddhi Portal v2026.04 • Protected under rural connectivity initiatives.
+                        </footer>
+                    </div>
+                );
+            }
+
+            // --- MAIN APPLICATION INTERFACE CONTAINER ---
+            return (
+                <div class="min-h-screen pb-24 md:pb-6 md:pt-20 bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 transition-colors duration-200">
+                    
+                    {/* Global Desktop Top Banner Bar */}
+                    <nav class="hidden md:flex fixed top-0 left-0 right-0 h-16 bg-white dark:bg-stone-900 border-b border-stone-200 dark:border-stone-800 z-50 px-8 items-center justify-between shadow-sm">
+                        <div class="flex items-center gap-2 cursor-pointer" onClick={() => { setCurrentView('main'); setActiveTab('home'); }}>
+                            <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center"><i data-lucide="flower-2" class="w-5 h-5 text-white"></i></div>
+                            <span class="font-black text-xl tracking-tight text-emerald-700 dark:text-emerald-400">{t.appName}</span>
+                        </div>
+                        <div class="flex items-center gap-6 font-bold">
+                            {['home', 'articles', 'market', 'expert'].map((tab) => (
+                                <button key={tab} onClick={() => { setCurrentView('main'); setActiveTab(tab); }} class={`capitalize transition-colors ${activeTab === tab && currentView === 'main' ? 'text-emerald-600 dark
